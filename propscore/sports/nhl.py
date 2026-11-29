@@ -15,7 +15,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from ..http import HttpClient
+from ..http import HttpClient, load_roster_payload
 from .base import Game, GameLog, Injury, Player, merge_season_logs
 
 ET = ZoneInfo("America/New_York")
@@ -251,10 +251,15 @@ class NHL:
         return out
 
     def fetch_roster(self, team_id: str, team_abbr: str, team_name: str) -> list[Player]:
-        data = self.client.get_json(
-            ROSTER_URL.format(team_id=team_id),
-            cache_key=f"nhl_roster_{team_id}",
+        data = load_roster_payload(
+            self.client,
+            ROSTER_URL,
+            team_id=team_id,
+            team_abbr=team_abbr,
+            cache_prefix="nhl_roster",
         )
+        if not data:
+            return []
         players: list[Player] = []
         for a in _flatten_roster(data.get("athletes") or []):
             position = a.get("position") or {}

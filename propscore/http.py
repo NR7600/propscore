@@ -56,9 +56,16 @@ class HttpClient:
                 self._throttle()
                 resp = self._session.get(url, params=params, timeout=self.timeout)
                 if resp.status_code == 404:
+                    # ESPN occasionally 404s a single roster mid-refresh
+                    # (seen on NFL team 22 at 5 AM ET). Retry, then treat
+                    # it as a miss when the caller allows 404s.
+                    last_error = RuntimeError(f"HTTP 404 for {url}")
+                    if attempt + 1 < self.retries:
+                        time.sleep(1.0 * (attempt + 1))
+                        continue
                     if allow_404:
                         return None
-                    resp.raise_for_status()
+                    raise last_error
                 if resp.status_code in (429, 500, 502, 503, 504):
                     time.sleep(1.5 * (attempt + 1))
                     last_error = RuntimeError(f"HTTP {resp.status_code} for {url}")
@@ -80,3 +87,34 @@ class HttpClient:
             if wait > 0:
                 time.sleep(wait)
             self._last_request = time.time()
+
+
+def load_roster_payload(
+    client: "HttpClient",
+    url_template: str,
+    *,
+    team_id: str,
+    team_abbr: str = "",
+    cache_prefix: str,
+) -> Any | None:
+    """Fetch a team roster, falling back to the abbreviation if the id 404s.
+
+    Returns None when ESPN has no roster for this team so the caller can
+    skip it instead of aborting the slate.
+    """
+    data = client.get_json(
+        url_template.format(team_id=team_id),
+        cache_key=f"{cache_prefix}_{team_id}",
+        allow_404=True,
+    )
+    if data:
+        return data
+    slug = (team_abbr or "").strip().lower()
+    if slug and slug != str(team_id).strip().lower():
+        data = client.get_json(
+            url_template.format(team_id=slug),
+            cache_key=f"{cache_prefix}_{slug}",
+            allow_404=True,
+        )
+    return data or None
+

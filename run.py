@@ -94,8 +94,26 @@ def main() -> int:
         team_ids[g.away_id] = (g.away_abbr, g.away_name)
 
     players = []
+    failed_rosters = []
     for team_id, (abbr, name) in team_ids.items():
-        players.extend(sport.fetch_roster(team_id, abbr, name))
+        try:
+            batch = sport.fetch_roster(team_id, abbr, name)
+        except Exception as exc:
+            failed_rosters.append(f"{abbr or name or team_id}: {exc}")
+            print(f"  Roster skipped for {abbr or team_id}: {exc}")
+            continue
+        if not batch:
+            failed_rosters.append(f"{abbr or name or team_id}: empty or unavailable roster")
+            print(f"  Roster missing for {abbr or team_id}; continuing with the rest of the slate.")
+            continue
+        players.extend(batch)
+    if failed_rosters:
+        print(
+            f"  Skipped {len(failed_rosters)} roster(s); "
+            f"{len(players)} players from {len(team_ids) - len(failed_rosters)} team(s)."
+        )
+    if not players:
+        raise SystemExit(f"No {sport.display_name} rosters could be loaded for {date}.")
     sport.apply_injuries(players, injuries)
     print(f"  {len(players)} rostered players, {len(injuries)} injury records.")
 
@@ -268,6 +286,12 @@ def main() -> int:
             "hit rate in L5/L10/L20/season, streak, whether the player started, and "
             "the team's opening-tip win rate. Compact extracts are cached on disk "
             "and only new games are fetched."
+        )
+    if failed_rosters:
+        labels = ", ".join(item.split(":", 1)[0] for item in failed_rosters)
+        notes.append(
+            f"Roster data was missing for {len(failed_rosters)} team(s) ({labels}); "
+            "those teams were skipped and the rest of the slate was published."
         )
     if failed:
         notes.append(f"Game logs failed for {len(failed)} player(s).")
