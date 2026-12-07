@@ -118,3 +118,17 @@ curl -X POST https://YOUR-APP.onrender.com/api/refresh \
 Do not use a static host (Vercel, Netlify, GitHub Pages) as the only
 deploy. The app needs the Python API so the phone never downloads the
 full 3 MB board JSON.
+
+## Durable boards (survive Render free-tier sleeps)
+
+Render's free disk is wiped on every sleep, so rebuilding boards on each wake took 5–7 minutes.
+Boards are now published to the public `boards` branch and restored on startup:
+
+- `scripts/publish_boards.py` (run on the box each morning) builds today's and the next open
+  slate for NBA/NHL/NFL without spending Odds API credits, then replaces the `boards` branch
+  with one commit holding `manifest.json` + `<sport>_<date>.json`.
+- `app/durable.py` restores any missing board dated today or later from
+  `raw.githubusercontent.com/NR7600/propscore/boards` at startup and before any on-demand build.
+  Nothing is written by the server and no token is needed on Render. If the branch is
+  unreachable the app falls back to rebuilding from ESPN as before.
+- Set `PROPSCORE_RESTORE=0` to turn restore off, `PROPSCORE_BOARDS_URL` to point elsewhere.

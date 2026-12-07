@@ -24,6 +24,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.board_store import STORE, available_dates, prune_old_boards, resolve_date, today_et
+from app.durable import restore_boards
 from app.response_cache import json_response
 from propscore.odds import odds_status
 from propscore.live_status import apply_live_status, next_slate_date, open_games, open_slate_date
@@ -82,6 +83,10 @@ def _skip_odds_for(date: str, explicit: bool = False) -> bool:
 def _ensure_board(sport: str, date: str, skip_odds: bool = True) -> None:
     """Build a missing slate in the background. Future dates skip The Odds API."""
     if not date or date < today_et() or date in available_dates(sport):
+        return
+    # Prefer a board published to durable storage over a multi-minute rebuild.
+    if restore_boards(sport, date, budget=15.0) and date in available_dates(sport):
+        log.info("Restored %s %s from durable storage", sport, date)
         return
     skip = _skip_odds_for(date, explicit=skip_odds)
     if _refresh_state.get("running"):
@@ -466,6 +471,15 @@ def on_startup() -> None:
         log.info("Pruned old board files on startup: %s", ", ".join(pruned))
     thread = threading.Thread(target=_scheduler_loop, name="propscore-scheduler", daemon=True)
     thread.start()
+    # Render's disk is wiped on every sleep: restore today's and upcoming boards
+    # from the public `boards` branch first (seconds), then rebuild only
+    # what is still missing.
+    try:
+        restored = restore_boards()
+        if restored:
+            log.info("Restored from durable storage: %s", ", ".join(restored))
+    except Exception:
+        log.exception("Durable restore failed; will rebuild from ESPN")
     # Fresh deploys have no output/: generate any missing today's boards
     # in the background so the first visit does not have to trigger a rebuild.
     from propscore.slate_date import build_date_for
