@@ -1,0 +1,59 @@
+{
+  "published_at": "2026-12-11 05:17 AM ET",
+  "boards": [
+    {
+      "sport": "nba",
+      "date": "2026-12-11",
+      "file": "nba_2026-12-11.json",
+      "bytes": 1081435,
+      "sha256": "bbff9044a3c3841efd8ac960f81a22cef901a9abd99627fd5702a1702ef7b370",
+      "generated_at": "2026-12-11 05:12 AM ET",
+      "games": 1
+    },
+    {
+      "sport": "nba",
+      "date": "2026-12-12",
+      "file": "nba_2026-12-12.json",
+      "bytes": 9808478,
+      "sha256": "28a84562f32f4d8f21d38a730a2ae6761bb29169cfabff14d25826fed3402256",
+      "generated_at": "2026-12-11 05:12 AM ET",
+      "games": 8
+    },
+    {
+      "sport": "nfl",
+      "date": "2026-12-13",
+      "file": "nfl_2026-12-13.json",
+      "bytes": 7018536,
+      "sha256": "00cdb93ebc61d10966db74ff84f5d8c470dcf80e4193da23e1f68018550d5a7b",
+      "generated_at": "2026-12-11 05:17 AM ET",
+      "games": 13
+    },
+    {
+      "sport": "nfl",
+      "date": "2026-12-14",
+      "file": "nfl_2026-12-14.json",
+      "bytes": 565532,
+      "sha256": "881bd4b4c9110cf4549a693ef48997ce439c0838c43fe4d3e8bfc375fcb70674",
+      "generated_at": "2026-12-11 05:17 AM ET",
+      "games": 1
+    },
+    {
+      "sport": "nhl",
+      "date": "2026-12-11",
+      "file": "nhl_2026-12-11.json",
+      "bytes": 3987823,
+      "sha256": "2ab1d1f0a0db825133dd6f0c69d7fcecff9b6f60022c1bc6b6292f93e4840c31",
+      "generated_at": "2026-12-11 05:13 AM ET",
+      "games": 4
+    },
+    {
+      "sport": "nhl",
+      "date": "2026-12-12",
+      "file": "nhl_2026-12-12.json",
+      "bytes": 13152613,
+      "sha256": "15261a9f56461035602e1c413f923114ae84631d94222782f5aa7249f4f750fc",
+      "generated_at": "2026-12-11 05:14 AM ET",
+      "games": 13
+    }
+  ]
+}
